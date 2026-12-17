@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>美股行情</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    max-width: 420px; margin: 0 auto; padding: 32px 16px;
+    background: #f6f7f9; color: #222;
+  }
+  h1 { font-size: 28px; margin: 0 0 20px; }
+  .card {
+    background: #fff; border-radius: 12px;
+    padding: 16px; margin: 10px 0;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .name { font-size: 18px; font-weight: bold; }
+  .code { color: #888; font-size: 14px; }
+  .price { font-size: 22px; font-weight: bold; text-align: right; }
+  .change { font-size: 14px; text-align: right; }
+  .up { color: #c0392b; }
+  .down { color: #1e8449; }
+  #status { color: #888; font-size: 14px; }
+</style>
+</head>
+<body>
+  <h1>美股行情</h1>
+  <div id="list"></div>
+  <p id="status">加载中…</p>
+
+<script>
+const codes = ["usAAPL", "usTSLA", "usNVDA"];
+
+async function load() {
+  const res = await fetch("https://qt.gtimg.cn/q=" + codes.join(","));
+  const buf = await res.arrayBuffer();
+  const text = new TextDecoder("gbk").decode(buf);
+  const list = document.getElementById("list");
+  list.innerHTML = "";
+  for (const line of text.split(";")) {
+    if (!line.includes("~")) continue;
+    const f = line.split('"')[1].split("~");
+    const name = f[1];
+    const code = f[2];
+    const price = Number(f[3]);
+    const change = Number(f[31]);
+    const pct = Number(f[32]);
+    const cls = change >= 0 ? "up" : "down";
+    const sign = change >= 0 ? "+" : "";
+    const card = document.createElement("div");
+    card.className = "card";
+    card.innerHTML =
+      '<div><div class="name">' + name + '</div><div class="code">' + code + '</div></div>' +
+      '<div><div class="price">$' + price.toFixed(2) + '</div>' +
+      '<div class="change ' + cls + '">' + sign + change.toFixed(2) +
+      ' (' + sign + pct.toFixed(2) + '%)</div></div>';
+    list.appendChild(card);
+  }
+  document.getElementById("status").textContent =
+    "更新于 " + new Date().toLocaleTimeString() + "，数据约延迟 15 分钟";
+}
+
+load();
+setInterval(load, 30000);
+</script>
+</body>
+</html>
