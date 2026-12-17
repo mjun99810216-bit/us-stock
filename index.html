@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <title>美股行情</title>
+<div id="indices"></div>
 <style>
   * { box-sizing: border-box; }
   body {
@@ -33,6 +34,14 @@
     padding: 6px 10px; font-size: 14px; color: #c0392b;
     border: 1px solid #f0d5d1; background: #fdf3f2; cursor: pointer;
   }
+  #indices { display: flex; gap: 8px; margin-bottom: 16px; }
+.index {
+  flex: 1; background: #fff; border-radius: 12px;
+  padding: 12px; text-align: center;
+}
+.index .name { font-size: 14px; color: #888; }
+.index .price { font-size: 18px; text-align: center; }
+.index .change { text-align: center; }
   #status { color: #888; font-size: 14px; }
 </style>
 </head>
@@ -110,6 +119,31 @@ document.getElementById("add").addEventListener("click", function () {
   input.value = "";
   load();
 });
+async function loadIndices() {
+  const res = await fetch("https://qt.gtimg.cn/q=usDJI,usIXIC,usINX");
+  const buf = await res.arrayBuffer();
+  const text = new TextDecoder("gbk").decode(buf);
+  const box = document.getElementById("indices");
+  box.innerHTML = "";
+  for (const line of text.split(";")) {
+    if (!line.includes("~")) continue;
+    const f = line.split('"')[1].split("~");
+    const change = Number(f[31]);
+    const pct = Number(f[32]);
+    const cls = change >= 0 ? "up" : "down";
+    const sign = change >= 0 ? "+" : "";
+    const div = document.createElement("div");
+    div.className = "index";
+    div.innerHTML =
+      '<div class="name">' + f[1] + '</div>' +
+      '<div class="price">' + Number(f[3]).toFixed(2) + '</div>' +
+      '<div class="change ' + cls + '">' + sign + pct.toFixed(2) + '%</div>';
+    box.appendChild(div);
+  }
+}
+
+loadIndices();
+setInterval(loadIndices, 30000);
 
 load();
 setInterval(load, 30000);
