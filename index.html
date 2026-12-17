@@ -11,6 +11,13 @@
     background: #f6f7f9; color: #222;
   }
   h1 { font-size: 28px; margin: 0 0 20px; }
+  .row { display: flex; gap: 8px; margin-bottom: 16px; }
+  input, button {
+    padding: 12px; font-size: 16px;
+    border: 1px solid #ddd; border-radius: 10px; background: #fff;
+  }
+  input { flex: 1; text-transform: uppercase; }
+  button#add { background: #222; color: #fff; border: none; font-weight: bold; cursor: pointer; }
   .card {
     background: #fff; border-radius: 12px;
     padding: 16px; margin: 10px 0;
@@ -22,45 +29,87 @@
   .change { font-size: 14px; text-align: right; }
   .up { color: #c0392b; }
   .down { color: #1e8449; }
+  .del {
+    padding: 6px 10px; font-size: 14px; color: #c0392b;
+    border: 1px solid #f0d5d1; background: #fdf3f2; cursor: pointer;
+  }
   #status { color: #888; font-size: 14px; }
 </style>
 </head>
 <body>
   <h1>美股行情</h1>
+  <div class="row">
+    <input id="symbol" placeholder="输入代码，比如 MSFT">
+    <button id="add">添加</button>
+  </div>
   <div id="list"></div>
   <p id="status">加载中…</p>
 
 <script>
-const codes = ["usAAPL", "usTSLA", "usNVDA"];
+let codes = JSON.parse(localStorage.getItem("codes") || '["usAAPL","usTSLA","usNVDA"]');
+
+function save() {
+  localStorage.setItem("codes", JSON.stringify(codes));
+}
 
 async function load() {
+  if (codes.length === 0) {
+    document.getElementById("list").innerHTML = "";
+    document.getElementById("status").textContent = "还没有自选股，上面添加一只";
+    return;
+  }
   const res = await fetch("https://qt.gtimg.cn/q=" + codes.join(","));
   const buf = await res.arrayBuffer();
   const text = new TextDecoder("gbk").decode(buf);
   const list = document.getElementById("list");
   list.innerHTML = "";
+  let i = 0;
   for (const line of text.split(";")) {
     if (!line.includes("~")) continue;
     const f = line.split('"')[1].split("~");
-    const name = f[1];
-    const code = f[2];
     const price = Number(f[3]);
     const change = Number(f[31]);
     const pct = Number(f[32]);
     const cls = change >= 0 ? "up" : "down";
     const sign = change >= 0 ? "+" : "";
+    const index = i;
     const card = document.createElement("div");
     card.className = "card";
     card.innerHTML =
-      '<div><div class="name">' + name + '</div><div class="code">' + code + '</div></div>' +
+      '<div><div class="name">' + f[1] + '</div><div class="code">' + f[2] + '</div></div>' +
       '<div><div class="price">$' + price.toFixed(2) + '</div>' +
       '<div class="change ' + cls + '">' + sign + change.toFixed(2) +
       ' (' + sign + pct.toFixed(2) + '%)</div></div>';
+    const del = document.createElement("button");
+    del.className = "del";
+    del.textContent = "删除";
+    del.addEventListener("click", function () {
+      codes = codes.filter(function (c, j) { return j !== index; });
+      save();
+      load();
+    });
+    card.appendChild(del);
     list.appendChild(card);
+    i = i + 1;
   }
   document.getElementById("status").textContent =
     "更新于 " + new Date().toLocaleTimeString() + "，数据约延迟 15 分钟";
 }
+
+document.getElementById("add").addEventListener("click", function () {
+  const input = document.getElementById("symbol");
+  const symbol = input.value.trim().toUpperCase();
+  if (symbol === "") return;
+  const code = "us" + symbol;
+  if (codes.includes(code)) {
+    alert("已经在自选里了");
+    return;
+  }
+  codes.push(code);
+  save();
+  input.value = "";
+  load();
+});
 
 load();
 setInterval(load, 30000);
