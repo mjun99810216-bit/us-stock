@@ -56,7 +56,7 @@
 
 <script>
 let codes = JSON.parse(localStorage.getItem("codes") || '["usAAPL","usTSLA","usNVDA"]');
-
+let holdings = JSON.parse(localStorage.getItem("holdings") || "{}");
 function save() {
   localStorage.setItem("codes", JSON.stringify(codes));
 }
@@ -89,6 +89,32 @@ async function load() {
       '<div><div class="price">$' + price.toFixed(2) + '</div>' +
       '<div class="change ' + cls + '">' + sign + change.toFixed(2) +
       ' (' + sign + pct.toFixed(2) + '%)</div></div>';
+    const code = codes[index];
+const hold = holdings[code];
+if (hold) {
+  const pnl = (price - hold.cost) * hold.shares;
+  const pnlPct = (price / hold.cost - 1) * 100;
+  const pnlCls = pnl >= 0 ? "up" : "down";
+  const pnlSign = pnl >= 0 ? "+" : "";
+  const pnlDiv = document.createElement("div");
+  pnlDiv.className = "change " + pnlCls;
+  pnlDiv.textContent = "持仓 " + hold.shares + " 股 · 盈亏 " +
+    pnlSign + pnl.toFixed(2) + " (" + pnlSign + pnlPct.toFixed(2) + "%)";
+  card.appendChild(pnlDiv);
+}
+const holdBtn = document.createElement("button");
+holdBtn.className = "del";
+holdBtn.textContent = "持仓";
+holdBtn.addEventListener("click", function () {
+  const cost = Number(prompt("买入价（美元）"));
+  if (!(cost > 0)) return;
+  const shares = Number(prompt("股数"));
+  if (!(shares > 0)) return;
+  holdings[code] = { cost: cost, shares: shares };
+  localStorage.setItem("holdings", JSON.stringify(holdings));
+  load();
+});
+card.appendChild(holdBtn);
     const del = document.createElement("button");
     del.className = "del";
     del.textContent = "删除";
